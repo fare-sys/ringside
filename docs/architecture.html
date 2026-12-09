@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ringside · Call Coaching Architecture</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f1e8;
+      --panel: #fffcf6;
+      --ink: #242c24;
+      --muted: #4e5b50;
+      --line: #c9cdbf;
+      --accent: #21543c;
+      --accent-soft: #e5eee3;
+      --warm: #f5e9da;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font: 16px/1.55 system-ui, sans-serif;
+    }
+
+    main {
+      width: min(100% - 3rem, 70rem);
+      margin-inline: auto;
+      padding-block: 3.5rem;
+    }
+
+    header {
+      padding-bottom: 1.75rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    h1, h2, h3, p { margin: 0; }
+
+    h1 {
+      max-width: 21ch;
+      font: 500 clamp(2.7rem, 7vw, 5.5rem)/.99 Georgia, serif;
+      letter-spacing: -.05em;
+    }
+
+    h2 { font: 500 1.65rem/1.15 Georgia, serif; }
+    h3 { font-size: 1rem; line-height: 1.25; }
+
+    header p {
+      max-width: 65ch;
+      margin-top: 1.15rem;
+      color: var(--muted);
+    }
+
+    a { color: var(--accent); text-underline-offset: .2em; }
+
+    .architecture {
+      display: grid;
+      grid-template-columns: minmax(0, 2.2fr) minmax(15rem, 1fr);
+      gap: 1.5rem;
+      align-items: start;
+      padding-top: 1.75rem;
+    }
+
+    .flow, aside, .card { min-width: 0; }
+    .flow > h2, aside > h2 { margin-bottom: .85rem; }
+
+    .card {
+      padding: .95rem 1.1rem;
+      border: 1px solid var(--line);
+      border-radius: .55rem;
+      background: var(--panel);
+    }
+
+    .card p, details p {
+      margin-top: .35rem;
+      color: var(--muted);
+      font-size: .92rem;
+    }
+
+    .split, .outcomes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: .65rem;
+    }
+
+    .connector {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: .45rem;
+      min-height: 2rem;
+      color: var(--accent);
+      font-size: .8rem;
+      text-align: center;
+    }
+
+    .connector span { font-size: 1.15rem; }
+
+    .state, .display { background: var(--accent-soft); }
+    .quiet { background: var(--warm); }
+
+    aside .card + .card { margin-top: .65rem; }
+
+    details {
+      margin-top: .85rem;
+      padding: .85rem 1.1rem;
+      border: 1px solid var(--line);
+      border-radius: .55rem;
+    }
+
+    summary {
+      color: var(--accent);
+      cursor: pointer;
+      font-weight: 650;
+    }
+
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+    code {
+      font-size: .89em;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 48rem) {
+      main { width: min(100% - 2rem, 40rem); padding-block: 2rem; }
+      .architecture { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (max-width: 26rem) {
+      .card { padding: .8rem; }
+      .split, .outcomes { gap: .45rem; }
+    }
+
+    @media print {
+      main { width: 100%; padding: 0; }
+      .card, details { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Real-time call coaching</h1>
+      <p>A proposed <a href="https://github.com/JoeyYu23/ringside">Ringside</a>
+        architecture that turns sales calls into timely suggestions on the broker’s screen.</p>
+    </header>
+
+    <div class="architecture">
+      <section class="flow" aria-labelledby="live-flow">
+        <h2 id="live-flow">During the call</h2>
+
+        <div class="split">
+          <div class="card"><h3>Broker audio</h3><p>Speech from the broker’s channel.</p></div>
+          <div class="card"><h3>Prospect audio</h3><p>Speech from the gatekeeper or decision maker.</p></div>
+        </div>
+
+        <div class="connector" aria-hidden="true"><span>↓</span></div>
+        <div class="card">
+          <h3>Whisper transcription</h3>
+          <p>Transcribe each audio channel and label each turn with its speaker and sequence.</p>
+        </div>
+
+        <div class="connector" aria-hidden="true"><span>↓</span> Turn, recent dialogue, and current state</div>
+        <div class="split">
+          <div class="card"><h3>Rules and field extraction</h3><p>Detect clear events and extract candidate fields.</p></div>
+          <div class="card"><h3>Jev Choice</h3><p>Classify ambiguous prospect intent into a predefined scenario or <code>none</code>.</p></div>
+        </div>
+
+        <div class="connector" aria-hidden="true"><span>↓</span> Candidate events, scenario, and facts</div>
+        <div class="card state">
+          <h3>Validate and update call state</h3>
+          <p>Python checks supporting evidence and applies updates in turn order. Accepted
+            updates carry their source turn and inform classification on the next turn.</p>
+        </div>
+
+        <div class="connector" aria-hidden="true"><span>↓</span> Actionable scenario and validated facts</div>
+        <div class="card">
+          <h3>Select a template from the YAML playbook</h3>
+          <p>Look up the scenario ID, filter on required fields, objection type, and exclusions,
+            then rank eligible templates using prior use and specificity.</p>
+        </div>
+
+        <div class="connector" aria-hidden="true"><span>↓</span></div>
+        <div class="outcomes">
+          <div class="card display"><h3>Show one suggestion</h3><p>Fill the selected template and show it to the broker.</p></div>
+          <div class="card quiet"><h3>Wait for the next turn</h3><p>Keep the screen quiet when evidence is insufficient or no template fits.</p></div>
+        </div>
+      </section>
+
+      <aside aria-labelledby="call-state">
+        <h2 id="call-state">Call state and history</h2>
+        <div class="card">
+          <h3>Before the call</h3>
+          <p>SQLite provides known account facts and the list of templates to avoid.</p>
+        </div>
+        <div class="card state">
+          <h3>One state object per call</h3>
+          <p>Tracks the prospect’s role, call stage, meeting progress, accepted facts, and
+            which suggestions have appeared on screen.</p>
+        </div>
+        <div class="card">
+          <h3>After the call</h3>
+          <p>The transcript and corroborated state feed the debrief. Save the call outcome and
+            selected account facts for future calls.</p>
+        </div>
+        <details>
+          <summary>Example · confirming a meeting</summary>
+          <p>The coach suggests a meeting. The broker proposes it, and the prospect agrees
+            to talk. An email adds contact information. Confirmation requires evidence that
+            both parties agreed to a specific time.</p>
+        </details>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
